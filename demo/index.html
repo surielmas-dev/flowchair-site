@@ -18,7 +18,7 @@
 <section class="hero" aria-labelledby="hero"><div><span class="label">The Saturday rush · Interactive sample</span><h1 id="hero">Run the shop.<br>Meet ARIS.</h1></div><p>Three locations. Fifteen professionals. Real shop problems, simulated safely. Run the floor as the owner and watch the board change as ARIS acts.</p></section>
 <section class="trial" id="guided" aria-labelledby="guideTitle"><div class="trialtitle"><strong id="guideTitle">Try four moments from a busy Saturday</strong><span class="small muted" id="progress">0 of 4 tried</span></div><div class="guide" id="guide"></div></section>
 <div class="layout">
-<section class="panel dashboard" aria-labelledby="boardTitle"><div class="rowhead"><h2 id="boardTitle">Flow Board</h2><label class="small">Demo role <select id="role"><option value="owner">Owner</option><option value="manager">McAllen manager</option></select></label></div>
+<section class="panel dashboard" aria-labelledby="boardTitle"><div class="rowhead"><h2 id="boardTitle">Flow Board</h2><label class="small">Demo role <select id="role"><option value="owner">Owner</option><option id="managerOption" value="manager">Downtown manager</option></select></label></div>
 <div class="chips" id="locations" aria-label="Locations"></div><p id="locationNote" class="note muted"></p><div id="board"></div></section>
 <aside class="panel aris" id="aris" aria-labelledby="arisTitle"><div class="arishead"><span class="orb" aria-hidden="true">✦</span><div><div class="label">Simulated AI secretary</div><h2 id="arisTitle">Ask ARIS</h2></div></div>
 <p class="note muted">In FlowChair, hold Home to talk. Here, tap an example or type the same words. This preview uses no microphone.</p>
@@ -31,29 +31,39 @@
 "use strict";
 const Engine=(()=>{
  const now=14*60, close=18*60;
- const sites=["McAllen","Edinburg","Pharr"];
+ const markets=Object.freeze({
+  neutral:["Downtown","Northside","Westside"],
+  boston:["Boston","Cambridge","Somerville"],
+  nyc:["Manhattan","Brooklyn","Queens"],
+  miami:["Miami","Coral Gables","Doral"],
+  chicago:["Chicago","Evanston","Oak Park"],
+  rgv:["McAllen","Edinburg","Pharr"]
+ });
+ const market=new URLSearchParams(globalThis.location?.search??"").get("market")?.toLowerCase();
+ const sites=Object.freeze(Object.hasOwn(markets,market)?markets[market]:markets.neutral);
+ const [primary,secondary,tertiary]=sites;
  const sample=[
-  ["McAllen",["Dani","Luis","Marcus","Ana","Isabel"],["Ready","Ready","In chair","Break","In chair"],[840,840,865,885,855]],
-  ["Edinburg",["Nico","Sofia","Rosa","Elena","Mateo"],["In chair","Ready","In chair","In chair","Break"],[860,840,865,875,870]],
-  ["Pharr",["Andre","Camila","Jules","Rafa","Marisol"],["Ready","Ready","Ready","In chair","Break"],[840,840,840,875,870]]
+  [primary,["Dani","Luis","Marcus","Ana","Isabel"],["Ready","Ready","In chair","Break","In chair"],[840,840,865,885,855]],
+  [secondary,["Nico","Sofia","Rosa","Elena","Mateo"],["In chair","Ready","In chair","In chair","Break"],[860,840,865,875,870]],
+  [tertiary,["Andre","Camila","Jules","Rafa","Marisol"],["Ready","Ready","Ready","In chair","Break"],[840,840,840,875,870]]
  ];
- const clients={McAllen:["Sam Vega","Jordan Lee"],Edinburg:["Taylor Cruz","Adri Flores","Alex Cano","Ren Perez"],Pharr:["Casey Luna"]};
+ const clients={[primary]:["Sam Vega","Jordan Lee"],[secondary]:["Taylor Cruz","Adri Flores","Alex Cano","Ren Perez"],[tertiary]:["Casey Luna"]};
  const kit=["haircut","fade","beard trim"];
- function fresh(){const d={role:"owner",loc:"McAllen",done:{},activity:[],pending:null,people:[],queue:[],appt:[],seq:1};
+ function fresh(){const d={role:"owner",loc:primary,done:{},activity:[],pending:null,people:[],queue:[],appt:[],seq:1};
  for(const [loc,names,states,times] of sample){
   names.forEach((name,i)=>d.people.push({name,loc,state:states[i],until:times[i],skills:i===0?["haircut","beard trim"]:kit.slice()}));
-  clients[loc].forEach((name,i)=>d.queue.push({id:"q"+d.seq++,name,loc,service:i===0?"fade":"haircut",status:"Waiting",pro:null,prefer:null,mins:i===0?20:30,wait:loc==="Edinburg"?24-i*4:loc==="McAllen"?12-i*6:5}));
+  clients[loc].forEach((name,i)=>d.queue.push({id:"q"+d.seq++,name,loc,service:i===0?"fade":"haircut",status:"Waiting",pro:null,prefer:null,mins:i===0?20:30,wait:loc===secondary?24-i*4:loc===primary?12-i*6:5}));
  }
  d.appt=[
-  {id:"noah",name:"Noah Reyes",loc:"McAllen",pro:"Dani",time:850,mins:25,service:"haircut"},
-  {id:"maya",name:"Maya Torres",loc:"McAllen",pro:"Luis",time:870,mins:30,service:"haircut"},
-  {id:"avery",name:"Avery Brooks",loc:"McAllen",pro:"Luis",time:910,mins:30,service:"fade"},
-  {id:"ed1",name:"Lee Diaz",loc:"Edinburg",pro:"Sofia",time:875,mins:20,service:"beard trim"},
-  {id:"ph1",name:"Devon Ruiz",loc:"Pharr",pro:"Camila",time:895,mins:30,service:"haircut"}
+  {id:"noah",name:"Noah Reyes",loc:primary,pro:"Dani",time:850,mins:25,service:"haircut"},
+  {id:"maya",name:"Maya Torres",loc:primary,pro:"Luis",time:870,mins:30,service:"haircut"},
+  {id:"avery",name:"Avery Brooks",loc:primary,pro:"Luis",time:910,mins:30,service:"fade"},
+  {id:"ed1",name:"Lee Diaz",loc:secondary,pro:"Sofia",time:875,mins:20,service:"beard trim"},
+  {id:"ph1",name:"Devon Ruiz",loc:tertiary,pro:"Camila",time:895,mins:30,service:"haircut"}
  ];
  return d;}
- function role(d,r){if(!["owner","manager"].includes(r))return false;d.role=r;d.pending=null;if(r==="manager")d.loc="McAllen";return true;}
- function location(d,l){if(!(sites.includes(l)||(l==="All locations"&&d.role==="owner"))||(d.role==="manager"&&l!=="McAllen"))return false;d.loc=l;d.pending=null;return true;}
+ function role(d,r){if(!["owner","manager"].includes(r))return false;d.role=r;d.pending=null;if(r==="manager")d.loc=primary;return true;}
+ function location(d,l){if(!(sites.includes(l)||(l==="All locations"&&d.role==="owner"))||(d.role==="manager"&&l!==primary))return false;d.loc=l;d.pending=null;return true;}
  function available(d,p,t,m,exclude=null){return !!p&&t>=now&&t>=p.until&&t+m<=close&&!d.appt.some(a=>a.id!==exclude&&a.loc===p.loc&&a.pro===p.name&&t<a.time+a.mins&&t+m>a.time)&&!d.queue.some(q=>q.status==="Assigned"&&q.loc===p.loc&&q.pro===p.name&&t<now+q.mins);}
  function clock(t){const h=Math.floor(t/60);return (h%12||12)+":"+String(t%60).padStart(2,"0")+" "+(h>=12?"PM":"AM");}
  function count(d,loc){return {pros:d.people.filter(p=>p.loc===loc).length,ready:d.people.filter(p=>p.loc===loc&&p.state==="Ready"&&available(d,p,now,1)).length,waiting:d.queue.filter(q=>q.loc===loc&&q.status==="Waiting").length,booked:d.appt.filter(a=>a.loc===loc).length};}
@@ -82,7 +92,7 @@ const Engine=(()=>{
  }
  function planMove(d,t){
   const a=d.appt.find(a=>a.id==="maya"&&a.loc===d.loc);
-  if(!a)return resp("Maya is not on this calendar.","Open McAllen or ask about a client at this location. No calendar was changed.");
+  if(!a)return resp("Maya is not on this calendar.","Open "+primary+" or ask about a client at this location. No calendar was changed.");
   if(a.time===t)return resp("Maya is already booked at "+clock(t)+".","No change needed.");
   const p=d.people.find(p=>p.name===a.pro&&p.loc===a.loc);
   if(available(d,p,t,a.mins,a.id)){d.pending={kind:"move",loc:a.loc,id:a.id,time:t};return resp("Move Maya to "+clock(t)+"?","Her current professional "+a.pro+" is free. The original booking stays until you confirm.",true);}
@@ -93,7 +103,7 @@ const Engine=(()=>{
   return resp(clock(t)+" overlaps another booking.","I held Maya’s current slot. "+a.pro+" can take her at "+clock(next)+" instead. Confirm to move her.",true);
  }
  function compare(d){
-  if(d.role!=="owner")return resp("You’re viewing McAllen only.","Switch to the owner role to compare all three locations.");
+  if(d.role!=="owner")return resp("You’re viewing "+primary+" only.","Switch to the owner role to compare all three locations.");
   d.done.compare=true;
   d.loc="All locations";
   const metrics=sites.map(loc=>({loc,...count(d,loc)}));
@@ -119,7 +129,7 @@ const Engine=(()=>{
  }
  function apply(d){
   const x=d.pending;
-  if(!x||x.loc!==d.loc||(d.role==="manager"&&x.loc!=="McAllen"))return resp("No change to confirm.","Run a scenario to see a new proposal.");
+  if(!x||x.loc!==d.loc||(d.role==="manager"&&x.loc!==primary))return resp("No change to confirm.","Run a scenario to see a new proposal.");
   d.pending=null;
   let message;
   if(x.kind==="route"){
@@ -143,11 +153,12 @@ const Engine=(()=>{
   return resp(message,"The sample board is updated. No real records were changed.");
  }
  function dismiss(d){d.pending=null;return resp("No change made.","The board is exactly as it was.");}
- return {fresh,ask,apply,dismiss,location,role,count,clock,sites};
+ return {fresh,ask,apply,dismiss,location,role,count,clock,sites,primary};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=Engine;
 
 const E=Engine,$=id=>document.getElementById(id),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("managerOption").textContent=E.primary+" manager";
 let state=E.fresh(),view={headline:"Try routing the next walk-in.",body:"Tap a scenario. I’ll show my recommendation before anything changes."};
 const lessons=[
  ["route","01 / Route a walk-in","Find the right free chair","Route the next walk-in"],
@@ -160,9 +171,9 @@ const stat=(n,t)=>'<div class="stat"><strong>'+n+'</strong><span>'+t+'</span></d
 function render(){
  $("progress").textContent=Object.keys(state.done).length+" of 4 tried";$("role").value=state.role;
  $("guide").innerHTML=lessons.map(x=>'<button type="button" class="lesson" data-lesson="'+x[0]+'" data-done="'+Boolean(state.done[x[0]])+'"><b>'+x[1]+'</b><small>'+x[2]+'</small></button>').join("");
- const visible=state.role==="manager"?["McAllen"]:[...E.sites,"All locations"];
+ const visible=state.role==="manager"?[E.primary]:[...E.sites,"All locations"];
  $("locations").innerHTML=visible.map(l=>'<button type="button" class="chip" data-loc="'+l+'" aria-pressed="'+(l===state.loc)+'">'+l+'</button>').join("");
- $("locationNote").textContent=(state.role==="owner"?"Owner view":"Manager view · McAllen only")+" · Saturday, 2:00 PM · all data is fictional";
+ $("locationNote").textContent=(state.role==="owner"?"Owner view":"Manager view · "+E.primary+" only")+" · Saturday, 2:00 PM · all data is fictional";
  const data=state.loc==="All locations"?E.sites.map(x=>[x,E.count(state,x)]):[[state.loc,E.count(state,state.loc)]];
  const sum=k=>data.reduce((a,x)=>a+x[1][k],0);
  let html='<div class="stats">'+stat(sum("pros"),"Professionals")+stat(sum("ready"),"Ready now")+stat(sum("waiting"),"Waiting")+stat(sum("booked"),"Bookings")+'</div>';
@@ -183,10 +194,10 @@ function renderReply(){
 }
 function ask(text){view=E.ask(state,text);render();}
 $("ask").addEventListener("submit",e=>{e.preventDefault();const i=$("input");if(!i.value.trim()){i.focus();return;}ask(i.value);});
-$("role").addEventListener("change",e=>{E.role(state,e.target.value);view={headline:state.role==="manager"?"McAllen manager view.":"Owner view.",body:state.role==="manager"?"You can work within McAllen only.":"You can inspect all three shops."};render();});
+$("role").addEventListener("change",e=>{E.role(state,e.target.value);view={headline:state.role==="manager"?E.primary+" manager view.":"Owner view.",body:state.role==="manager"?"You can work within "+E.primary+" only.":"You can inspect all three shops."};render();});
 $("reset").addEventListener("click",()=>{state=E.fresh();$("input").value="";view={headline:"Demo reset.",body:"All sample changes have been cleared."};render();});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.lesson){const x=lessons.find(x=>x[0]===b.dataset.lesson);if(x){if(x[0]!=="compare")E.location(state,"McAllen");$("input").value=x[3];ask(x[3]);const target=$("confirm").querySelector("button")||$("input");if(matchMedia("(max-width: 1000px)").matches||view.canApply)target.focus();}return;}
+ if(b.dataset.lesson){const x=lessons.find(x=>x[0]===b.dataset.lesson);if(x){if(x[0]!=="compare")E.location(state,E.primary);$("input").value=x[3];ask(x[3]);const target=$("confirm").querySelector("button")||$("input");if(matchMedia("(max-width: 1000px)").matches||view.canApply)target.focus();}return;}
  if(b.dataset.loc){E.location(state,b.dataset.loc);view={headline:"Viewing "+b.dataset.loc+".",body:state.loc==="All locations"?"Choose a shop before making changes.":"Ask ARIS about this shop, or use a guided example."};render();const button=[...$("locations").querySelectorAll("button")].find(b=>b.dataset.loc===state.loc);button?.focus();return;}
  if(b.dataset.do){view=b.dataset.do==="apply"?E.apply(state):E.dismiss(state);render();$("input").focus();}
 });
