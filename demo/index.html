@@ -85,7 +85,7 @@ function writeText(el,x){el.textContent=x;localizeTree(el);}
 function writeAttr(el,a,x){const o=attributeOriginals.get(el)||{};o[a]=x;attributeOriginals.set(el,o);el.setAttribute(a,t(x));}
 function applyLanguage(next,{writeURL=true}={}){language=next;document.documentElement.lang=language;document.title=t('FlowChair | Interactive fictional sample');
  try{localStorage.setItem(langKey,language);}catch{}try{if(writeURL){const u=new URL(location.href);u.searchParams.set('lang',language);history.replaceState(history.state,'',u);}}catch{}
- const link=$('.notice a');const h=new URL('../',location.href);h.searchParams.set('lang',language);link.href=h.toString();
+ const link=$('.notice a');link.href=language==='es'?'/es/':'/';
  document.querySelectorAll('[data-lang-toggle]').forEach(e=>{e.setAttribute('aria-label',language==='es'?'Cambiar a inglés':'Switch to Spanish');e.querySelector('b').textContent=language.toUpperCase();e.querySelector('span').textContent=language==='es'?'English':'Español';});
  localizeTree();updateSound();
 }
